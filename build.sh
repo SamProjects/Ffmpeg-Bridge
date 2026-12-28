@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+root=$PWD
+work=${WORK:-$root/out}
+src=$work/ffmpeg
+tools=${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin
+export PATH="$tools:$PATH"
+mkdir -p "$work"
+if [[ ! -d "$src" ]]; then
+    git clone --depth 1 --branch n9.0.2 https://github.com/FFmpeg/FFmpeg.git "$src"
+fi
+if [[ -d "$src/.git" ]]; then
+    [[ $(git -C "$src" rev-parse HEAD) == 946fcce07b6dcd0331c8cc609192aeff5e1924f8 ]]
+    git -C "$src" diff --quiet HEAD
+elif [[ ${USE_LOCAL_SOURCE:-0} != 1 ]]; then
+    echo "For a verified source archive, set USE_LOCAL_SOURCE=1" >&2
+    exit 1
+fi
+if (( $# == 0 )); then
+    set -- arm64-v8a armeabi-v7a x86 x86_64
+fi
+for abi in "$@"; do
+    flags=()
+    case "$abi" in
+        arm64-v8a) arch=aarch64; target=aarch64-linux-android ;;
+        armeabi-v7a) arch=arm; target=armv7a-linux-androideabi; flags=(--cpu=armv7-a) ;;
+        x86) arch=x86; target=i686-linux-android; flags=(--disable-x86asm) ;;
+        x86_64) arch=x86_64; target=x86_64-linux-android; flags=(--disable-x86asm) ;;
+        *) exit 2 ;;
+    esac
+    cc="$tools/${target}24-clang"
+    prefix="$work/install/$abi"
+    mkdir -p "$work/build/$abi"
+    (
+        cd "$work/build/$abi"
+        "$src/configure" --prefix="$prefix" --target-os=android --arch="$arch" \
+            --enable-cross-compile --cc="$cc" --cxx="$cc++" --ar=llvm-ar \
+            --ranlib=llvm-ranlib --nm=llvm-nm --strip=llvm-strip \
+            --enable-shared --disable-static --disable-programs --disable-doc \
+            --disable-autodetect --enable-zlib --enable-jni --enable-mediacodec \
+            --disable-gpl --disable-nonfree --enable-version3 --disable-stripping \
+            --enable-debug=2 --extra-ldflags="-Wl,-z,max-page-size=16384 -Wl,--build-id=sha1" \
+            "${flags[@]}"
+        make -j"${JOBS:-4}" install
+    )
+    "$cc" -shared -Wl,-soname,libavbridge.so -Wl,--no-undefined -fPIC -g -O2 -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1 \
+        -I"$prefix/include" bridge.c -L"$prefix/lib" -lavformat -lavcodec -lavutil \
+        -o "$prefix/lib/libavbridge.so"
+done
+python3 package.py "$work" "$@"

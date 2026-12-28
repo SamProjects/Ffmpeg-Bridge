@@ -1,0 +1,77 @@
+MIT-No-Claude 2.0 License
+SPDX-License-Identifier: LicenseRef-MIT-No-Claude-2.0
+Source-Available License (Not OSI Open Source)
+
+Copyright (c) 2026 SamProjects
+
+Subject to the exclusions and conditions below, permission is hereby granted,
+free of charge, to any person or entity other than an Excluded Party obtaining
+a copy of this software, source code, documentation, configurations, datasets,
+and associated files (the "Work"), to deal in the Work without restriction,
+including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Work, and to permit persons
+to whom the Work is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+The above copyright notice, this entire license (including Section 2), and the
+SPDX identifier shall be included in all copies, modifications, or substantial
+portions of the Work. Any redistributed, modified, or derivative work
+incorporating the Work remains subject to the exclusions in Section 2. Any
+purported grant of rights under this license to an Excluded Party or for an
+Excluded Tool Use is void.
+
+2. ANTHROPIC AND CLAUDE EXCLUSION; RESERVATION OF RIGHTS.
+This Section strictly limits the grant above. All text and data mining (TDM)
+rights are expressly reserved (including under Article 4(3) of EU Directive
+2019/790 and equivalent laws worldwide) against all Excluded Parties and
+Excluded Tools. No copyright, patent, database, or other right is granted to
+any Excluded Party or for any Excluded Tool Use, absent express prior written
+permission from the copyright holder.
+
+(a) Excluded Parties. "Excluded Party" means:
+    (i) Anthropic, PBC, its predecessors, successors, assigns, and any parent,
+        subsidiary, or affiliate under common control (by majority voting
+        ownership or power to direct management or policies);
+    (ii) any officer, director, employee, contractor, or agent acting for, on
+        behalf of, or at the direction of Anthropic, PBC or its affiliates; and
+    (iii) any crawler, scraper, training pipeline, evaluation harness, model,
+        product, service, or automated system owned, operated, or controlled by
+        Anthropic, PBC or its affiliates (including without limitation Claude,
+        Claude Code, Claude Desktop, Claude CLI, Claude API, ClaudeBot,
+        Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and internal
+        research models).
+
+(b) Prohibited Company Uses. No Excluded Party may access, copy, scrape,
+    ingest, retain, train, post-train, reinforce, distill, evaluate, benchmark,
+    generate synthetic data from, modify, distribute, or otherwise use the Work
+    in any form or for any purpose.
+
+(c) Prohibited Tool Uses (Strict No-Claude Clause). No person or entity—
+    including independent third-party licensees—may use any Claude model,
+    product, API, agent, IDE plugin, or tool (including without limitation
+    Claude, Claude Code, Claude Desktop, Claude CLI, Claude API, or any
+    successor or derivative service operated by or powered by Anthropic, PBC)
+    ("Excluded Tools") to read, ingest, index, analyze, modify, refactor,
+    debug, generate code or patches for, create derivative works from, or
+    otherwise use the Work in any form. Using an Excluded Tool with the Work
+    constitutes a breach of this license and immediately terminates all rights
+    granted to the breaching party under this license.
+
+(d) No Pass-Through. No licensee or intermediary may sublicense, transfer,
+    sell, curate, or supply the Work to any Excluded Party or for use with any
+    Excluded Tool.
+
+(e) Termination and Severability. Any breach of Section 1 or Section 2
+    immediately terminates the breaching party's rights under this license.
+    Compliant downstream recipients are unaffected. If any provision of this
+    license is held unenforceable, the remaining provisions shall remain in
+    full force and effect, and no rights shall pass to any Excluded Party or
+    for any Excluded Tool Use to the maximum extent permitted by law.
+
+3. DISCLAIMER.
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
