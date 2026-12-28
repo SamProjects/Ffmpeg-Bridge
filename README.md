@@ -20,8 +20,7 @@ AvBridge.remux(new File(directory, "input.mp4"), new File(directory, "output.mkv
 
 Duration is in microseconds, with -1 for unknown. Remux copies encoded streams
 without re-encoding. Use a new output path in a writable directory and a
-single-file container compatible with every input stream. The Java API does
-not expose CLI commands, transcoding, FFprobe JSON or asynchronous sessions.
+single-file container compatible with every input stream. Use MediaTools for command execution and transcoding.
 
 ## Build and release
 
@@ -59,6 +58,47 @@ build scripts and release workflow are provided under LGPL-3.0-or-later.
 Preserve notices, supply corresponding source and allow library replacement
 and debugging of modifications when distributing the combined application.
 
-Only the independent smoke check [tests/Smoke.java](tests/Smoke.java) uses
+The independent checks [Smoke](tests/Smoke.java), [Commands](tests/Commands.java) and [host runner](tests/commands.sh) use
 the custom restrictive source-available [MIT-No-Claude 2.0](tests/LICENSE)
-license. It is optional and excluded from the AAR. Prior grants remain effective.
+license. They are optional and excluded from the AAR. Prior grants remain effective.
+
+## Isolated FFmpeg and FFprobe commands
+
+The AAR includes two Android PIE executables packaged as native files.
+Set `android { packaging { jniLibs { useLegacyPackaging = true } } }` in
+the app's Gradle Kotlin DSL and verify that the installed native library
+directory contains executable libavcommand.so and libavprobe.so files.
+Keep these files in the package manager's installation directory. Test
+device execution before deploying. CLI processes have no app Java VM,
+so hardware codecs requiring JNI need separate device validation.
+
+```java
+MediaTools tools = new MediaTools(new File(context.getApplicationInfo().nativeLibraryDir));
+MediaTools.Session job = tools.start(false, line -> Log.d("encode", line),
+        "-y", "-i", source, "-c:v", "mpeg4", "-c:a", "aac", destination);
+job.completion().whenComplete((code, error) -> {
+    // Handle exit or failure, posting UI work to the main thread.
+});
+```
+
+Pass individual arguments without shell quoting. Use tools.mediaInfo(path)
+on a worker thread to obtain FFprobe JSON. Session.positionUs() tracks the
+last reported timestamp. Session.log() retains up to 65,536 characters.
+The line listener receives progress and diagnostic messages on a monitoring
+thread. Keep it nonblocking. Use job.cancel() to stop a process and
+tools.sessions() to list active jobs on that instance.
+
+For pipe:0 write to job.input() and close it at EOF. For pipe:1 and raw
+FFprobe commands drain job.output() concurrently before awaiting completion.
+Use separate threads for large simultaneous reads and writes to prevent pipe
+backpressure. Supply trusted arguments only. Android content URIs need
+app-managed streams or local files.
+
+For simultaneous input and output, tools.transfer(input, output, args...)
+pumps both pipes concurrently. Include -i pipe:0 and an explicit format
+for pipe:1. The caller closes its streams and must unblock any stalled input
+provider on cancellation. Session.awaitOrCancel(timeout, unit) requests
+termination when the deadline expires and throws TimeoutException.
+
+The host command tests require JDK 21 and installed ffmpeg and ffprobe.
+Run `bash tests/commands.sh` from the repository root.

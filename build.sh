@@ -37,7 +37,7 @@ for abi in "$@"; do
         "$src/configure" --prefix="$prefix" --target-os=android --arch="$arch" \
             --enable-cross-compile --cc="$cc" --cxx="$cc++" --ar=llvm-ar \
             --ranlib=llvm-ranlib --nm=llvm-nm --strip=llvm-strip \
-            --enable-shared --disable-static --disable-programs --disable-doc \
+            --enable-shared --disable-static --disable-ffplay --enable-ffmpeg --enable-ffprobe --disable-doc \
             --disable-autodetect --enable-zlib --enable-jni --enable-mediacodec \
             --disable-gpl --disable-nonfree --enable-version3 --disable-stripping \
             --enable-debug=2 --extra-ldflags="-Wl,-z,max-page-size=16384 -Wl,--build-id=sha1" \

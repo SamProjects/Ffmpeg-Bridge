@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as directory:
     classes = Path(directory) / "classes"
     classes.mkdir()
     jar = Path(directory) / "classes.jar"
-    subprocess.run(["javac", "--release", "8", "-d", classes, "AvBridge.java"], check=True)
+    subprocess.run(["javac", "--release", "8", "-d", classes, "AvBridge.java", "MediaTools.java"], check=True)
     subprocess.run(["jar", "cf", jar, "-C", classes, "."], check=True)
     with zipfile.ZipFile(aar, "w", zipfile.ZIP_DEFLATED) as archive, \
             zipfile.ZipFile(symbols, "w", zipfile.ZIP_DEFLATED) as debug:
@@ -32,6 +32,16 @@ with tempfile.TemporaryDirectory() as directory:
         for name in ("COPYING.GPLv3", "COPYING.LGPLv3", "LICENSE.md"):
             archive.write(work / "ffmpeg" / name, f"META-INF/avbridge/{name}")
         for abi in abis:
+            for tool, name in (("ffmpeg", "libavcommand.so"), ("ffprobe", "libavprobe.so")):
+                binary = work / "install" / abi / "bin" / tool
+                headers = subprocess.check_output(["readelf", "-W", "-l", "-n", binary], text=True)
+                if "INTERP" not in headers or "Build ID:" not in headers:
+                    raise ValueError(f"Invalid Android executable: {binary}")
+                for line in headers.splitlines():
+                    if line.strip().startswith("LOAD ") and int(line.split()[-1], 16) < 16384:
+                        raise ValueError(f"Insufficient alignment in {binary}")
+                archive.write(binary, f"jni/{abi}/{name}")
+                debug.write(binary, f"{abi}/{name}")
             for library in libraries:
                 path = work / "install" / abi / "lib" / f"lib{library}.so"
                 info = subprocess.check_output(
