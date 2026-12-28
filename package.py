@@ -55,6 +55,8 @@ with tempfile.TemporaryDirectory() as directory:
         archive.write(jar, "classes.jar")
         for name in ("COPYING.GPLv3", "COPYING.LGPLv3", "LICENSE.md"):
             archive.write(work / "ffmpeg" / name, f"META-INF/avbridge/{name}")
+        if not os.environ.get("CODEC_ROOT") or Path(os.environ["CODEC_ROOT"]) == work / "codecs":
+            archive.write(work / "opus" / "COPYING", "META-INF/avbridge/COPYING.Opus")
         for abi in abis:
             for tool, name in (("ffmpeg", "libavcommand.so"), ("ffprobe", "libavprobe.so")):
                 binary = work / "install" / abi / "bin" / tool

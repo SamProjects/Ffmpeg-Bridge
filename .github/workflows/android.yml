@@ -16,6 +16,8 @@ jobs:
           java-version: '21'
       - name: Install NDK r27d
         run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg ninja-build
           sdkmanager 'ndk;27.3.13750724' 'platforms;android-35'
           curl -fsSL https://github.com/JetBrains/kotlin/releases/download/v2.1.21/kotlin-compiler-2.1.21.zip -o compiler.zip
           echo "1ba08a8b45da99339a0601134cc037b54cf85e9bc0edbe76dcbd27c2d684a977  compiler.zip" | sha256sum -c -
@@ -27,6 +29,7 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
           bash build.sh
+          bash tests/kotlin.sh out/dist/*.aar
           bash release.sh
       - name: Enable emulator acceleration
         run: |

@@ -5,6 +5,10 @@ source ffmpeg-source.conf
 work=${WORK:-$PWD/out}
 dist=$work/dist
 git -C "$work/ffmpeg" archive --prefix=ffmpeg/ --format=tar.gz HEAD > "$dist/ffmpeg-$FFMPEG_VERSION-source.tar.gz"
+if [[ -z ${CODEC_ROOT:-} ]]; then
+    git -C "$work/opus" archive --prefix=opus/ --format=tar.gz HEAD > "$dist/opus-1.5.2-source.tar.gz"
+    cp "$work/opus/COPYING" "$dist/COPYING.Opus"
+fi
 git archive --prefix=avbridge-android/ --format=tar.gz HEAD > "$dist/avbridge-source.tar.gz"
 cp LICENSE "$dist/COPYING.LGPLv3"
 cp COPYING.GPLv3 README.md "$dist/"

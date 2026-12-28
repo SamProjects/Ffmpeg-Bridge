@@ -1,11 +1,12 @@
 package dev.samprojects.avbridge
 
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Named one-input/one-output pipe routes scoped to a command. */
+/** Single-use pipe routes with optional seekable file staging. */
 class StreamRoutes(private val tools: MediaTools) {
     private val inputs = ConcurrentHashMap<String, InputStream>()
     private val outputs = ConcurrentHashMap<String, OutputStream>()
@@ -31,6 +32,56 @@ class StreamRoutes(private val tools: MediaTools) {
     @Synchronized fun unregister(url: String) {
         inputs.remove(url)
         outputs.remove(url)
+    }
+
+    /** Finite streams only. Use explicit muxer names for staged outputs. */
+    fun executeSeekable(cache: File, vararg arguments: String): Int {
+        val sources = linkedMapOf<String, InputStream>()
+        val sinks = linkedMapOf<String, OutputStream>()
+        val routes = arguments.filter { it.startsWith("ffkitstream:") || it.startsWith("ffkitmem:") }
+        require(routes.isNotEmpty())
+        synchronized(this) {
+            for (key in routes) {
+                val source = inputs[key]
+                if (source != null) {
+                    sources[key] = source
+                } else {
+                    require(key !in sinks) { "Duplicate output route" }
+                    sinks[key] = requireNotNull(outputs[key]) { "Unknown or consumed route" }
+                }
+            }
+            routes.forEach { unregister(it) }
+        }
+        val directory = File(cache, "avroute-${UUID.randomUUID()}")
+        check(directory.mkdir()) { "Cannot create route workspace" }
+        try {
+            val files = routes.distinct().associateWith { File(directory, UUID.randomUUID().toString()) }
+            for ((key, stream) in sources) {
+                files.getValue(key).outputStream().use { stream.copyTo(it) }
+            }
+            val command = arguments.map { files[it]?.absolutePath ?: it }.toTypedArray()
+            val job = tools.ffmpeg(*command)
+            try {
+                job.input().close()
+                job.output().use { output ->
+                    val buffer = ByteArray(32768)
+                    while (output.read(buffer) != -1) {
+                        // Only registered sinks receive command results.
+                    }
+                }
+                val code = job.await()
+                if (code != 0) return code
+                for (key in sinks.keys) check(files.getValue(key).isFile)
+                for ((key, stream) in sinks) {
+                    files.getValue(key).inputStream().use { it.copyTo(stream) }
+                }
+                return code
+            } finally {
+                job.cancel()
+            }
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     fun execute(vararg arguments: String): Int {

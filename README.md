@@ -44,7 +44,7 @@ publishes a GitHub Release with the corresponding sources and checksums.
 
 To rebuild from release assets, run `sha256sum -c SHA256SUMS` in the directory
 containing all assets. Extract avbridge-source.tar.gz, change into
-avbridge-android, create out, extract ffmpeg-9.0.2-source.tar.gz into out,
+avbridge-android, create out, extract ffmpeg-9.0.2-source.tar.gz and opus-1.5.2-source.tar.gz into out,
 then run `USE_LOCAL_SOURCE=1 bash build.sh` with the desired ABI arguments.
 The same option allows rebuilding with a modified FFmpeg source tree.
 Replace the AAR and rebuild the consuming application to relink.
@@ -58,7 +58,7 @@ build scripts and release workflow are provided under LGPL-3.0-or-later.
 Preserve notices, supply corresponding source and allow library replacement
 and debugging of modifications when distributing the combined application.
 
-The independent checks [Smoke](tests/Smoke.java), [Commands](tests/Commands.java) [Kotlin checks](tests/AndroidHost.kt) [device checks](tests/device.sh) and [host runner](tests/commands.sh) use
+The independent checks [Smoke](tests/Smoke.java), [Commands](tests/Commands.java) [Kotlin checks](tests/AndroidHost.kt), [Kotlin runner](tests/kotlin.sh), [device checks](tests/device.sh) and [host runner](tests/commands.sh) use
 the custom restrictive source-available [MIT-No-Claude 2.0](tests/LICENSE)
 license. They are optional and excluded from the AAR. Prior grants remain effective.
 
@@ -152,9 +152,13 @@ StreamRoutes maps single-use ffkitmem and ffkitstream addresses to a single
 input/output pipe pair. Register inputs with memory(bytes) or input(stream),
 and sinks with output(stream). Pass the resulting URLs as individual arguments
 to execute. Use streamable formats with explicit output format. The caller
-owns the streams. These routes support sequential access only.
+owns the streams. For finite input, executeSeekable(cacheDir, *args) stages registered routes
+in a private directory. This supports repeated inputs, seeking and multiple
+independent outputs. Specify the muxer with -f for each output. Files are
+copied to the caller's streams after successful encoding and deleted on exit.
 
-For optional external encoders set CODEC_ROOT to a directory containing an
+The standard build uses CMake 3.31 and Ninja to build Xiph Opus 1.5.2.
+The release includes the Opus license and sources. For custom external encoders set CODEC_ROOT to a directory containing an
 include directory and lib directory under each ABI name. Supported static
 PIC archives are libvpx.a, libmp3lame.a and libopus.a. Supply matching
 pkg-config files under lib/pkgconfig. Include the relevant external sources,

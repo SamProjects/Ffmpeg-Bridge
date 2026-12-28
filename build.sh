@@ -21,6 +21,10 @@ fi
 if (( $# == 0 )); then
     set -- arm64-v8a armeabi-v7a x86 x86_64
 fi
+if [[ -z ${CODEC_ROOT:-} ]]; then
+    bash opus.sh "$@"
+    export CODEC_ROOT="$work/codecs"
+fi
 for abi in "$@"; do
     flags=()
     case "$abi" in
@@ -35,6 +39,7 @@ for abi in "$@"; do
     if [[ -n ${CODEC_ROOT:-} ]]; then
         codecs="$CODEC_ROOT/$abi"
         export PKG_CONFIG_LIBDIR="$codecs/lib/pkgconfig"
+        flags+=("--pkg-config-flags=--static" "--extra-libs=-lm")
         flags+=("--extra-cflags=-I$codecs/include" "--extra-ldflags=-L$codecs/lib -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1")
         for codec in libvpx libmp3lame libopus; do
             case "$codec" in

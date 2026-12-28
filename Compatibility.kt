@@ -16,6 +16,12 @@ class ReturnCode(val value: Int) {
 
 enum class SessionState { CREATED, RUNNING, FAILED, COMPLETED }
 
+data class Log(val sessionId: Long, val message: String)
+data class Statistics(val sessionId: Long, val time: Double, val videoFrameNumber: Int,
+                      val videoFps: Float, val size: Long, val speed: Double)
+fun interface LogCallback { fun apply(log: Log) }
+fun interface StatisticsCallback { fun apply(statistics: Statistics) }
+
 open class Session(val arguments: Array<String>) {
     val sessionId = counter.incrementAndGet()
     @Volatile var state = SessionState.CREATED
@@ -40,11 +46,39 @@ open class Session(val arguments: Array<String>) {
         current?.cancel()
     }
 
+    private val progress = mutableMapOf<String, String>()
+    internal var logCallback: LogCallback? = null
+    internal var statisticsCallback: StatisticsCallback? = null
+    @Volatile var lastReceivedStatistics: Statistics? = null
+        private set
+
+    private fun record(line: String) {
+        val log = Log(sessionId, line)
+        logCallback?.apply(log)
+        FFmpegKitConfig.globalLog?.apply(log)
+        val key = line.substringBefore('=')
+        when (key) {
+            "frame", "fps", "total_size", "speed", "out_time_us" ->
+                progress[key] = line.substringAfter('=').trim()
+            "progress" -> {
+                val stats = Statistics(sessionId,
+                    (progress["out_time_us"]?.toLongOrNull() ?: 0L) / 1000.0,
+                    progress["frame"]?.toIntOrNull() ?: 0,
+                    progress["fps"]?.toFloatOrNull() ?: 0f,
+                    progress["total_size"]?.toLongOrNull() ?: 0L,
+                    progress["speed"]?.removeSuffix("x")?.toDoubleOrNull() ?: 0.0)
+                lastReceivedStatistics = stats
+                statisticsCallback?.apply(stats)
+                FFmpegKitConfig.globalStatistics?.apply(stats)
+            }
+        }
+    }
+
     internal fun run(probe: Boolean) {
         state = SessionState.RUNNING
         try {
             if (!cancelled) {
-                val process = FFmpegKitConfig.engine.start(probe, null, *arguments)
+                val process = FFmpegKitConfig.engine.start(probe, ::record, *arguments)
                 current = process
                 if (cancelled) process.cancel()
                 process.input().close()
@@ -76,6 +110,11 @@ class FFmpegSession(args: Array<String>) : Session(args)
 class FFprobeSession(args: Array<String>) : Session(args)
 
 object FFmpegKitConfig {
+    @Volatile internal var globalLog: LogCallback? = null
+    @Volatile internal var globalStatistics: StatisticsCallback? = null
+    @JvmStatic fun enableLogCallback(callback: LogCallback?) { globalLog = callback }
+    @JvmStatic fun enableStatisticsCallback(callback: StatisticsCallback?) { globalStatistics = callback }
+    @JvmStatic fun sessionStateToString(state: SessionState) = state.name
     internal lateinit var engine: MediaTools
     internal val executor = Executors.newFixedThreadPool(2)
     private val active = mutableMapOf<Long, Session>()
@@ -136,11 +175,19 @@ object FFmpegKit {
         return job
     }
 
+    @JvmStatic fun executeAsync(command: String, callback: FFmpegSessionCompleteCallback,
+                                log: LogCallback?, statistics: StatisticsCallback?) =
+        executeWithArgumentsAsync(FFmpegKitConfig.parseArguments(command), callback, log, statistics)
+
     @JvmStatic fun executeAsync(command: String, callback: FFmpegSessionCompleteCallback) =
         executeWithArgumentsAsync(FFmpegKitConfig.parseArguments(command), callback)
 
-    @JvmStatic fun executeWithArgumentsAsync(args: Array<String>, callback: FFmpegSessionCompleteCallback): FFmpegSession {
+    @JvmOverloads @JvmStatic fun executeWithArgumentsAsync(args: Array<String>,
+            callback: FFmpegSessionCompleteCallback, log: LogCallback? = null,
+            statistics: StatisticsCallback? = null): FFmpegSession {
         val job = FFmpegSession(args.copyOf())
+        job.logCallback = log
+        job.statisticsCallback = statistics
         FFmpegKitConfig.register(job)
         FFmpegKitConfig.executor.execute {
             job.run(false)
