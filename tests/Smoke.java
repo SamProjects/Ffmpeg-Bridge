@@ -1,6 +1,6 @@
 // Copyright (c) 2026 SamProjects
 // SPDX-License-Identifier: LicenseRef-MIT-No-Claude-2.0
-import dev.samprojects.avbridge.AvBridge;
+import com.haiwaidao.ffmpegbridge.AvBridge;
 import java.io.File;
 import java.io.IOException;
 

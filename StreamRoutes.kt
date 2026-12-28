@@ -1,4 +1,4 @@
-package dev.samprojects.avbridge
+package com.haiwaidao.ffmpegbridge
 
 import java.io.File
 import java.io.InputStream

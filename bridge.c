@@ -9,7 +9,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
 }
 
 #endif
-JNIEXPORT jstring JNICALL Java_dev_samprojects_avbridge_AvBridge_nativeVersion(
+JNIEXPORT jstring JNICALL Java_com_haiwaidao_ffmpegbridge_AvBridge_nativeVersion(
         JNIEnv *env, jclass type) {
     return (*env)->NewStringUTF(env, av_version_info());
 }
@@ -69,7 +69,7 @@ done:
     return status < 0 ? status : close_status;
 }
 
-JNIEXPORT jlong JNICALL Java_dev_samprojects_avbridge_AvBridge_process(
+JNIEXPORT jlong JNICALL Java_com_haiwaidao_ffmpegbridge_AvBridge_process(
         JNIEnv *env, jclass type, jbyteArray input, jbyteArray output) {
     AVFormatContext *source = NULL;
     jbyte *path = (*env)->GetByteArrayElements(env, input, NULL);

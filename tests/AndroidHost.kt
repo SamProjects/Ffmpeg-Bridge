@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-MIT-No-Claude-2.0
-package dev.samprojects.avbridge
+package com.haiwaidao.ffmpegbridge
 
 import com.arthenica.ffmpegkit.*
 import java.io.ByteArrayOutputStream

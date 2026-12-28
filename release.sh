@@ -9,7 +9,7 @@ if [[ -z ${CODEC_ROOT:-} ]]; then
     git -C "$work/opus" archive --prefix=opus/ --format=tar.gz HEAD > "$dist/opus-1.5.2-source.tar.gz"
     cp "$work/opus/COPYING" "$dist/COPYING.Opus"
 fi
-git archive --prefix=avbridge-android/ --format=tar.gz HEAD > "$dist/avbridge-source.tar.gz"
+git archive --prefix=ffmpeg-bridge/ --format=tar.gz HEAD > "$dist/ffmpeg-bridge-source.tar.gz"
 cp LICENSE "$dist/COPYING.LGPLv3"
 cp COPYING.GPLv3 README.md "$dist/"
 cd "$dist"

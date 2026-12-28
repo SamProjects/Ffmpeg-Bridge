@@ -1,8 +1,8 @@
 package com.arthenica.ffmpegkit
 
 import android.content.Context
-import dev.samprojects.avbridge.MediaTools
-import dev.samprojects.avbridge.mediaTools
+import com.haiwaidao.ffmpegbridge.MediaTools
+import com.haiwaidao.ffmpegbridge.mediaTools
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.Executors

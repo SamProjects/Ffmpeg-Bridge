@@ -1,15 +1,15 @@
-# AvBridge Android
+# FFmpeg-Bridge
 
 A Java and JNI library for local media files, built directly against
 [FFmpeg 9.0.2](https://github.com/FFmpeg/FFmpeg/commit/946fcce07b6dcd0331c8cc609192aeff5e1924f8).
 Android API 24 or later. Use a worker thread for blocking I/O.
 
 Copy the AAR to the app's libs directory. In the app's build.gradle.kts use
-`implementation(files("libs/avbridge-9.0.2.aar"))` inside dependencies.
+`implementation(files("libs/ffmpeg-bridge-9.0.2.aar"))` inside dependencies.
 Use Android Gradle Plugin 8.5.1 or newer for 16 KB page alignment.
 
 ```java
-import dev.samprojects.avbridge.AvBridge;
+import com.haiwaidao.ffmpegbridge.AvBridge;
 import java.io.File;
 
 // Inside a method that handles IOException
@@ -39,12 +39,14 @@ The default build targets arm64-v8a, armeabi-v7a, x86 and x86_64. It enables
 MediaCodec and zlib with shared libraries, without optional GPL or nonfree
 components. The AAR and debug ZIP contain identical unstripped libraries.
 Use the ZIP only with a matching build. Release assets are in out/dist.
-Manual GitHub Actions runs produce a download. Pushing a v-prefixed tag
-publishes a GitHub Release with the corresponding sources and checksums.
+Push to main or run Android AAR manually on main to build, test and publish.
+The first release for each FFmpeg version uses its exact number. Later commits
+receive numeric suffixes such as 9.0.2-1 and 9.0.2-2. Retrying a tagged commit
+reuses its version. The Git tag, Release title, AAR and Maven version agree.
 
 To rebuild from release assets, run `sha256sum -c SHA256SUMS` in the directory
-containing all assets. Extract avbridge-source.tar.gz, change into
-avbridge-android, create out, extract ffmpeg-9.0.2-source.tar.gz and opus-1.5.2-source.tar.gz into out,
+containing all assets. Extract ffmpeg-bridge-source.tar.gz, change into
+ffmpeg-bridge, create out, extract ffmpeg-9.0.2-source.tar.gz and opus-1.5.2-source.tar.gz into out,
 then run `USE_LOCAL_SOURCE=1 bash build.sh` with the desired ABI arguments.
 The same option allows rebuilding with a modified FFmpeg source tree.
 Replace the AAR and rebuild the consuming application to relink.
@@ -114,9 +116,8 @@ The weekly GitHub Actions release check and `bash check-ffmpeg.sh` report the
 latest stable tag from the official FFmpeg repository. To upgrade, pin the
 version and its peeled commit in ffmpeg-source.conf, then build in a fresh
 absolute WORK directory. Run the host tests and Android device tests before
-tagging the SDK release. GitHub Packages receives the tagged AAR as
-`dev.samprojects:avbridge-android` using the SDK tag without its leading v
-as the Maven version.
+merging into main. GitHub Packages publishes the SDK under
+`com.haiwaidao:ffmpeg-bridge` with the same version as GitHub Releases.
 
 ## Android and Kotlin integration
 

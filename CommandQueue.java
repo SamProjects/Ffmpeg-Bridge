@@ -1,4 +1,4 @@
-package dev.samprojects.avbridge;
+package com.haiwaidao.ffmpegbridge;
 
 import java.io.IOException;
 import java.util.Comparator;

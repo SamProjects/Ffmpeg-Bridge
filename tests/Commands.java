@@ -1,6 +1,6 @@
 // Copyright (c) 2026 SamProjects
 // SPDX-License-Identifier: LicenseRef-MIT-No-Claude-2.0
-import dev.samprojects.avbridge.MediaTools;
+import com.haiwaidao.ffmpegbridge.MediaTools;
 import java.io.*;
 import java.util.concurrent.*;
 

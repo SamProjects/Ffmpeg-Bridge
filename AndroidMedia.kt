@@ -1,4 +1,4 @@
-package dev.samprojects.avbridge
+package com.haiwaidao.ffmpegbridge
 
 import android.content.Context
 import android.media.MediaCodecList

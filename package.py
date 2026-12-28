@@ -31,11 +31,11 @@ def check_android_binary(path, abi, executable):
 
 
 manifest = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.samprojects.avbridge">
+    package="com.haiwaidao.ffmpegbridge">
     <uses-sdk android:minSdkVersion="24" />
 </manifest>
 """
-aar = dist / f"avbridge-{version}.aar"
+aar = dist / f"ffmpeg-bridge-{version}.aar"
 symbols = dist / "native-debug-symbols.zip"
 with tempfile.TemporaryDirectory() as directory:
     classes = Path(directory) / "classes"
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as directory:
             zipfile.ZipFile(symbols, "w", zipfile.ZIP_DEFLATED) as debug:
         archive.writestr("AndroidManifest.xml", manifest)
         archive.writestr("R.txt", "")
-        archive.writestr("proguard.txt", "-keep class dev.samprojects.avbridge.AvBridge { *; }\n")
+        archive.writestr("proguard.txt", "-keep class com.haiwaidao.ffmpegbridge.AvBridge { *; }\n")
         archive.write(jar, "classes.jar")
         for name in ("COPYING.GPLv3", "COPYING.LGPLv3", "LICENSE.md"):
             archive.write(work / "ffmpeg" / name, f"META-INF/avbridge/{name}")
