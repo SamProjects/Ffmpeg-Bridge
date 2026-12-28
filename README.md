@@ -58,7 +58,7 @@ build scripts and release workflow are provided under LGPL-3.0-or-later.
 Preserve notices, supply corresponding source and allow library replacement
 and debugging of modifications when distributing the combined application.
 
-The independent checks [Smoke](tests/Smoke.java), [Commands](tests/Commands.java) and [host runner](tests/commands.sh) use
+The independent checks [Smoke](tests/Smoke.java), [Commands](tests/Commands.java) [Kotlin checks](tests/AndroidHost.kt) [device checks](tests/device.sh) and [host runner](tests/commands.sh) use
 the custom restrictive source-available [MIT-No-Claude 2.0](tests/LICENSE)
 license. They are optional and excluded from the AAR. Prior grants remain effective.
 
@@ -117,3 +117,45 @@ absolute WORK directory. Run the host tests and Android device tests before
 tagging the SDK release. GitHub Packages receives the tagged AAR as
 `dev.samprojects:avbridge-android` using the SDK tag without its leading v
 as the Maven version.
+
+## Android and Kotlin integration
+
+Use Kotlin 2.1.21, JDK 21, and the Android 35 platform. Before building, put
+kotlinc on PATH and set ANDROID_JAR to the platform android.jar and
+COROUTINES_JAR to kotlinx-coroutines-core-jvm.jar. The workflow installs
+these tools. Local AAR consumers should add Kotlin stdlib 2.1.21 and
+org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2. Maven consumers get
+the dependencies through the published POM.
+
+Initialize the command facade with FFmpegKitConfig.initialize(applicationContext).
+The com.arthenica.ffmpegkit namespace provides common command calls,
+argument arrays, completion callbacks, cancellation and recent session lookup.
+The facade retains ten completed sessions. Prefer MediaTools for incremental
+output, because facade output is collected as text.
+
+```kotlin
+val tools = context.mediaTools()
+val job = tools.ffmpeg("-i", source, "-c:a", "aac", destination)
+val observer = launch { job.progress().collect { microseconds -> updateUi(microseconds) } }
+val code = job.awaitExit()
+observer.join()
+```
+
+Cancelling the coroutine awaiting exit cancels the process. For SAF, pass
+distinct granted content URIs to context.transcode(input, output, Preset.VIDEO).
+This copies the input and stages the result in app cache. A hardware AVC
+attempt can fall back to MPEG-4 Part 2 in MP4. Use Preset.AUDIO for AAC or
+Preset.COPY for a Matroska remux. A failed final provider write may leave
+partial output. Hardware support depends on the installed device and CLI.
+
+StreamRoutes maps single-use ffkitmem and ffkitstream addresses to a single
+input/output pipe pair. Register inputs with memory(bytes) or input(stream),
+and sinks with output(stream). Pass the resulting URLs as individual arguments
+to execute. Use streamable formats with explicit output format. The caller
+owns the streams. These routes support sequential access only.
+
+For optional external encoders set CODEC_ROOT to a directory containing an
+include directory and lib directory under each ABI name. Supported static
+PIC archives are libvpx.a, libmp3lame.a and libopus.a. Supply matching
+pkg-config files under lib/pkgconfig. Include the relevant external sources,
+build instructions and notices when distributing such custom builds.

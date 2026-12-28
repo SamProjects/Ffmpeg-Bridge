@@ -32,6 +32,21 @@ for abi in "$@"; do
     esac
     cc="$tools/${target}24-clang"
     prefix="$work/install/$abi"
+    if [[ -n ${CODEC_ROOT:-} ]]; then
+        codecs="$CODEC_ROOT/$abi"
+        export PKG_CONFIG_LIBDIR="$codecs/lib/pkgconfig"
+        flags+=("--extra-cflags=-I$codecs/include" "--extra-ldflags=-L$codecs/lib -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1")
+        for codec in libvpx libmp3lame libopus; do
+            case "$codec" in
+                libvpx) archive=libvpx.a ;;
+                libmp3lame) archive=libmp3lame.a ;;
+                libopus) archive=libopus.a ;;
+            esac
+            if [[ -f "$codecs/lib/$archive" ]]; then
+                flags+=("--enable-$codec")
+            fi
+        done
+    fi
     mkdir -p "$work/build/$abi"
     (
         cd "$work/build/$abi"

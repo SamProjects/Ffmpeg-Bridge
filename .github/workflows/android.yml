@@ -15,12 +15,29 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install NDK r27d
-        run: sdkmanager 'ndk;27.3.13750724'
+        run: |
+          sdkmanager 'ndk;27.3.13750724' 'platforms;android-35'
+          curl -fsSL https://github.com/JetBrains/kotlin/releases/download/v2.1.21/kotlin-compiler-2.1.21.zip -o compiler.zip
+          echo "1ba08a8b45da99339a0601134cc037b54cf85e9bc0edbe76dcbd27c2d684a977  compiler.zip" | sha256sum -c -
+          unzip -q compiler.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+          echo "COROUTINES_JAR=$RUNNER_TEMP/kotlinc/lib/kotlinx-coroutines-core-jvm.jar" >> "$GITHUB_ENV"
       - name: Build and check all four ABIs
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
           bash build.sh
           bash release.sh
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: bash tests/device.sh out/dist/*.aar
       - uses: actions/upload-artifact@v4
         with:
           name: android-release
@@ -39,6 +56,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           server-id: github
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: android-release
@@ -58,7 +76,8 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           artifacts=(dist/*.aar)
           test "${#artifacts[@]}" -eq 1
-          mvn --batch-mode deploy:deploy-file \
+          sed -i "s/0.0.0-local/$version/" pom.xml
+          mvn --batch-mode org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file -DpomFile=pom.xml \
             -DrepositoryId=github \
             -Durl="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}" \
             -DgroupId=dev.samprojects -DartifactId=avbridge-android \

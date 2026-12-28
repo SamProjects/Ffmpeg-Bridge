@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -23,7 +24,11 @@ with tempfile.TemporaryDirectory() as directory:
     classes.mkdir()
     jar = Path(directory) / "classes.jar"
     subprocess.run(["javac", "--release", "8", "-d", classes, "AvBridge.java", "MediaTools.java", "CommandQueue.java"], check=True)
-    subprocess.run(["jar", "cf", jar, "-C", classes, "."], check=True)
+    kotlin = Path(directory) / "kotlin"
+    dependencies = os.pathsep.join([str(classes), os.environ["ANDROID_JAR"], os.environ["COROUTINES_JAR"]])
+    subprocess.run(["kotlinc", "AndroidMedia.kt", "Compatibility.kt", "StreamRoutes.kt", "-cp", dependencies,
+                    "-jvm-target", "1.8", "-d", kotlin], check=True)
+    subprocess.run(["jar", "cf", jar, "-C", classes, ".", "-C", kotlin, "."], check=True)
     with zipfile.ZipFile(aar, "w", zipfile.ZIP_DEFLATED) as archive, \
             zipfile.ZipFile(symbols, "w", zipfile.ZIP_DEFLATED) as debug:
         archive.writestr("AndroidManifest.xml", manifest)
