@@ -31,22 +31,47 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           version="$SDK_VERSION"
           [[ $version =~ ^[0-9]+(\.[0-9]+)+(-[1-9][0-9]*)?$ ]]
+          artifact="ffmpeg-bridge-$version.aar"
+          git fetch --depth=1 origin "refs/tags/$version"
           mkdir dist
-          gh release download "$version" -D dist -p '*.aar' -p SHA256SUMS
+          git show FETCH_HEAD:pom.xml > dist/pom.xml
           cd dist
-          sha256sum --ignore-missing -c SHA256SUMS
+          grep -q '<version>0.0.0-local</version>' pom.xml
+          sed -i "s/0.0.0-local/$version/" pom.xml
+          gh release download "$version" -p "$artifact" -p SHA256SUMS
+          awk -v file="$artifact" 'NF == 2 && $2 == file { print $1 "  " file; count++ }
+            END { if (count != 1) exit 1 }' SHA256SUMS > expected.sha256
+          sha256sum --strict -c expected.sha256
+
           url="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}"
-          if curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" -o /dev/null \
-              "$url/com/haiwaidao/ffmpeg-bridge/$version/ffmpeg-bridge-$version.aar"; then
-            exit 0
-          fi
-          artifacts=(*.aar)
-          test "${#artifacts[@]}" -eq 1
-          sed -i "s/0.0.0-local/$version/" ../pom.xml
-          mvn --batch-mode org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file -DpomFile=../pom.xml \
-            -DrepositoryId=github \
-            -Durl="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}" \
-            -DgroupId=com.haiwaidao -DartifactId=ffmpeg-bridge \
-            -Dversion="$version" -Dpackaging=aar -Dfile="${artifacts[0]}"
+          package="$url/com/haiwaidao/ffmpeg-bridge/$version"
+          download() {
+            curl -sSL --retry 3 --connect-timeout 15 --max-time 180 \
+              -u "$GITHUB_ACTOR:$GITHUB_TOKEN" -o "remote.$1" -w '%{http_code}' \
+              "$package/ffmpeg-bridge-$version.$1"
+          }
+          aar_status=$(download aar)
+          pom_status=$(download pom)
+          case "$aar_status/$pom_status" in
+            200/200) echo "Checking existing Maven release $version" ;;
+            404/404)
+              mvn --batch-mode org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file \
+                -DpomFile=pom.xml -DrepositoryId=github -Durl="$url" \
+                -DgroupId=com.haiwaidao -DartifactId=ffmpeg-bridge \
+                -Dversion="$version" -Dpackaging=aar -Dfile="$artifact"
+              for delay in 2 4 8 16 32; do
+                sleep "$delay"
+                aar_status=$(download aar)
+                pom_status=$(download pom)
+                [[ "$aar_status/$pom_status" == 200/200 ]] && break
+              done
+              [[ "$aar_status/$pom_status" == 200/200 ]] ;;
+            *) echo "::error::Unexpected Maven HTTP status AAR=$aar_status POM=$pom_status"
+               exit 1 ;;
+          esac
+          cmp "$artifact" remote.aar
+          cmp pom.xml remote.pom
+          echo "Verified Maven AAR and POM for $version"
