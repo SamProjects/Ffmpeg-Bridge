@@ -26,8 +26,8 @@ for abi in "$@"; do
     case "$abi" in
         arm64-v8a) arch=aarch64; target=aarch64-linux-android ;;
         armeabi-v7a) arch=arm; target=armv7a-linux-androideabi; flags=(--cpu=armv7-a) ;;
-        x86) arch=x86; target=i686-linux-android; flags=(--disable-x86asm) ;;
-        x86_64) arch=x86_64; target=x86_64-linux-android; flags=(--disable-x86asm) ;;
+        x86) arch=x86; target=i686-linux-android; flags=(--disable-asm --enable-pic) ;;
+        x86_64) arch=x86_64; target=x86_64-linux-android; flags=(--disable-asm --enable-pic) ;;
         *) exit 2 ;;
     esac
     cc="$tools/${target}24-clang"

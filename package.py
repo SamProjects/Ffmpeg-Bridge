@@ -12,6 +12,24 @@ dist = work / "dist"
 dist.mkdir(exist_ok=True)
 libraries = ("avutil", "swresample", "swscale", "avcodec", "avformat",
              "avfilter", "avdevice", "avbridge")
+machines = {"arm64-v8a": 183, "armeabi-v7a": 40, "x86": 3, "x86_64": 62}
+
+
+def check_android_binary(path, abi, executable):
+    with path.open("rb") as binary:
+        header = binary.read(20)
+    if header[:4] != b"\x7fELF" or int.from_bytes(header[18:20], "little") != machines[abi]:
+        raise ValueError(f"Unexpected ELF architecture in {path}")
+    info = subprocess.check_output(["readelf", "-W", "-S", "-n", "-d", "-l", path], text=True)
+    marker = "INTERP" if executable else f"Library soname: [{path.name}]"
+    for field in (".debug_info", ".debug_line", ".symtab", "Build ID:", marker):
+        if field not in info:
+            raise ValueError(f"{path} lacks {field}")
+    segments = [line for line in info.splitlines() if line.strip().startswith("LOAD ")]
+    if not segments or any(int(line.split()[-1], 16) < 16384 for line in segments):
+        raise ValueError(f"Insufficient alignment in {path}")
+
+
 manifest = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.samprojects.avbridge">
     <uses-sdk android:minSdkVersion="24" />
@@ -40,25 +58,12 @@ with tempfile.TemporaryDirectory() as directory:
         for abi in abis:
             for tool, name in (("ffmpeg", "libavcommand.so"), ("ffprobe", "libavprobe.so")):
                 binary = work / "install" / abi / "bin" / tool
-                headers = subprocess.check_output(["readelf", "-W", "-l", "-n", binary], text=True)
-                if "INTERP" not in headers or "Build ID:" not in headers:
-                    raise ValueError(f"Invalid Android executable: {binary}")
-                for line in headers.splitlines():
-                    if line.strip().startswith("LOAD ") and int(line.split()[-1], 16) < 16384:
-                        raise ValueError(f"Insufficient alignment in {binary}")
+                check_android_binary(binary, abi, True)
                 archive.write(binary, f"jni/{abi}/{name}")
                 debug.write(binary, f"{abi}/{name}")
             for library in libraries:
                 path = work / "install" / abi / "lib" / f"lib{library}.so"
-                info = subprocess.check_output(
-                    ["readelf", "-W", "-S", "-n", "-d", "-l", path], text=True)
-                for field in (".debug_info", ".debug_line", ".symtab", "Build ID:",
-                              f"Library soname: [{path.name}]"):
-                    if field not in info:
-                        raise ValueError(f"{path} lacks {field}")
-                for line in info.splitlines():
-                    if line.strip().startswith("LOAD ") and int(line.split()[-1], 16) < 16384:
-                        raise ValueError(f"Insufficient alignment in {path}")
+                check_android_binary(path, abi, False)
                 archive.write(path, f"jni/{abi}/{path.name}")
                 debug.write(path, f"{abi}/{path.name}")
 
