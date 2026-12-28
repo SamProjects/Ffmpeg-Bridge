@@ -102,3 +102,18 @@ termination when the deadline expires and throws TimeoutException.
 
 The host command tests require JDK 21 and installed ffmpeg and ffprobe.
 Run `bash tests/commands.sh` from the repository root.
+
+## Task queue and updates
+
+CommandQueue accepts file-output FFmpeg jobs with a priority, maximum number
+of concurrent processes and a pending-job limit. Higher priorities run first
+among waiting jobs. Equal priorities run in submission order. Closing the
+queue cancels pending jobs. Running jobs finish unless explicitly cancelled.
+
+The weekly GitHub Actions release check and `bash check-ffmpeg.sh` report the
+latest stable tag from the official FFmpeg repository. To upgrade, pin the
+version and its peeled commit in ffmpeg-source.conf, then build in a fresh
+absolute WORK directory. Run the host tests and Android device tests before
+tagging the SDK release. GitHub Packages receives the tagged AAR as
+`dev.samprojects:avbridge-android` using the SDK tag without its leading v
+as the Maven version.

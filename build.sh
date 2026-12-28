@@ -2,16 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
+source "$root/ffmpeg-source.conf"
 work=${WORK:-$root/out}
 src=$work/ffmpeg
 tools=${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin
 export PATH="$tools:$PATH"
 mkdir -p "$work"
 if [[ ! -d "$src" ]]; then
-    git clone --depth 1 --branch n9.0.2 https://github.com/FFmpeg/FFmpeg.git "$src"
+    git clone --depth 1 --branch "n$FFMPEG_VERSION" https://github.com/FFmpeg/FFmpeg.git "$src"
 fi
 if [[ -d "$src/.git" ]]; then
-    [[ $(git -C "$src" rev-parse HEAD) == 946fcce07b6dcd0331c8cc609192aeff5e1924f8 ]]
+    [[ $(git -C "$src" rev-parse HEAD) == "$FFMPEG_COMMIT" ]]
     git -C "$src" diff --quiet HEAD
 elif [[ ${USE_LOCAL_SOURCE:-0} != 1 ]]; then
     echo "For a verified source archive, set USE_LOCAL_SOURCE=1" >&2

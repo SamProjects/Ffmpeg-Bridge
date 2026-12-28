@@ -32,7 +32,13 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      packages: write
     steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          server-id: github
       - uses: actions/download-artifact@v4
         with:
           name: android-release
@@ -44,4 +50,16 @@ jobs:
           cd dist
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" --notes "FFmpeg 9.0.2 Android API 24+. See README.md, corresponding sources and license files below." ./*
+            --title "$GITHUB_REF_NAME" --notes "Android API 24+. See README.md, corresponding sources and license files below." ./*
+      - name: Publish AAR to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          artifacts=(dist/*.aar)
+          test "${#artifacts[@]}" -eq 1
+          mvn --batch-mode deploy:deploy-file \
+            -DrepositoryId=github \
+            -Durl="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}" \
+            -DgroupId=dev.samprojects -DartifactId=avbridge-android \
+            -Dversion="$version" -Dpackaging=aar -Dfile="${artifacts[0]}"

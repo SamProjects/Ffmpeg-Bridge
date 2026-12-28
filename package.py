@@ -6,6 +6,7 @@ import zipfile
 
 work = Path(sys.argv[1])
 abis = sys.argv[2:]
+version = dict(line.split("=", 1) for line in Path("ffmpeg-source.conf").read_text().splitlines())["FFMPEG_VERSION"]
 dist = work / "dist"
 dist.mkdir(exist_ok=True)
 libraries = ("avutil", "swresample", "swscale", "avcodec", "avformat",
@@ -15,13 +16,13 @@ manifest = """<manifest xmlns:android="http://schemas.android.com/apk/res/androi
     <uses-sdk android:minSdkVersion="24" />
 </manifest>
 """
-aar = dist / "avbridge-9.0.2.aar"
+aar = dist / f"avbridge-{version}.aar"
 symbols = dist / "native-debug-symbols.zip"
 with tempfile.TemporaryDirectory() as directory:
     classes = Path(directory) / "classes"
     classes.mkdir()
     jar = Path(directory) / "classes.jar"
-    subprocess.run(["javac", "--release", "8", "-d", classes, "AvBridge.java", "MediaTools.java"], check=True)
+    subprocess.run(["javac", "--release", "8", "-d", classes, "AvBridge.java", "MediaTools.java", "CommandQueue.java"], check=True)
     subprocess.run(["jar", "cf", jar, "-C", classes, "."], check=True)
     with zipfile.ZipFile(aar, "w", zipfile.ZIP_DEFLATED) as archive, \
             zipfile.ZipFile(symbols, "w", zipfile.ZIP_DEFLATED) as debug:
