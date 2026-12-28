@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore: ['.github/workflows/**']
 concurrency:
   group: android-release
   cancel-in-progress: false
@@ -55,16 +56,13 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     needs: build
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       packages: write
     steps:
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          server-id: github
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -73,12 +71,13 @@ jobs:
           name: android-release
           path: dist
       - name: Allocate version and publish verified assets
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(python3 release_version.py)
-          echo "SDK_VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           source ffmpeg-source.conf
           cd dist
           sha256sum -c SHA256SUMS
@@ -100,21 +99,11 @@ jobs:
           fi
           gh release upload "$version" ./* --clobber
           gh release edit "$version" --draft=false
-      - name: Publish AAR to GitHub Packages
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          version="$SDK_VERSION"
-          url="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}"
-          if curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" -o /dev/null \
-              "$url/com/haiwaidao/ffmpeg-bridge/$version/ffmpeg-bridge-$version.aar"; then
-            exit 0
-          fi
-          artifacts=(dist/*.aar)
-          test "${#artifacts[@]}" -eq 1
-          sed -i "s/0.0.0-local/$version/" pom.xml
-          mvn --batch-mode org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file -DpomFile=pom.xml \
-            -DrepositoryId=github \
-            -Durl="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}" \
-            -DgroupId=com.haiwaidao -DartifactId=ffmpeg-bridge \
-            -Dversion="$version" -Dpackaging=aar -Dfile="${artifacts[0]}"
+  maven:
+    needs: publish
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/maven.yml
+    with:
+      version: ${{ needs.publish.outputs.version }}

@@ -1,0 +1,52 @@
+name: Publish existing AAR to Maven
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: maven-${{ inputs.version }}
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          server-id: github
+      - name: Publish AAR to GitHub Packages
+        env:
+          SDK_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          version="$SDK_VERSION"
+          [[ $version =~ ^[0-9]+(\.[0-9]+)+(-[1-9][0-9]*)?$ ]]
+          mkdir dist
+          gh release download "$version" -D dist -p '*.aar' -p SHA256SUMS
+          cd dist
+          sha256sum --ignore-missing -c SHA256SUMS
+          url="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}"
+          if curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" -o /dev/null \
+              "$url/com/haiwaidao/ffmpeg-bridge/$version/ffmpeg-bridge-$version.aar"; then
+            exit 0
+          fi
+          artifacts=(*.aar)
+          test "${#artifacts[@]}" -eq 1
+          sed -i "s/0.0.0-local/$version/" ../pom.xml
+          mvn --batch-mode org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file -DpomFile=../pom.xml \
+            -DrepositoryId=github \
+            -Durl="https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}" \
+            -DgroupId=com.haiwaidao -DartifactId=ffmpeg-bridge \
+            -Dversion="$version" -Dpackaging=aar -Dfile="${artifacts[0]}"
