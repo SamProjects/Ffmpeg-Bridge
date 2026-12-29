@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MIT-No-Claude-2.0
 """Select an SDK version from the FFmpeg pin and the repository's release tags."""
 import re
 import subprocess

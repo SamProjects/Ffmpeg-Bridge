@@ -53,16 +53,17 @@ Replace the AAR and rebuild the consuming application to relink.
 
 ## Licensing
 
-FFmpeg is copyright its contributors. This build uses the GNU Lesser General
-Public License version 3 or later. See [LICENSE](LICENSE), [COPYING.GPLv3](COPYING.GPLv3)
-and FFmpeg's LICENSE.md in its source archive. The Java and JNI bridge,
-build scripts and release workflow are provided under LGPL-3.0-or-later.
-Preserve notices, supply corresponding source and allow library replacement
-and debugging of modifications when distributing the combined application.
+The original Android SDK classes use [MIT-No-Claude 2.0](LICENSE), a custom
+restrictive source-available license. Section 2 prohibits Anthropic use and
+anyone using Claude to read, index, analyze or modify covered files, including
+through APIs or integrations. See the [exact file list](LICENSE-SCOPE.md).
+Prior grants remain effective.
 
-The independent checks [Smoke](tests/Smoke.java), [Commands](tests/Commands.java) [Kotlin checks](tests/AndroidHost.kt), [Kotlin runner](tests/kotlin.sh), [device checks](tests/device.sh) and [host runner](tests/commands.sh) use
-the custom restrictive source-available [MIT-No-Claude 2.0](tests/LICENSE)
-license. They are optional and excluded from the AAR. Prior grants remain effective.
+The JNI layer, native rebuild scripts and standard FFmpeg build remain under
+[LGPLv3 or later](COPYING.LGPLv3) with [GPLv3](COPYING.GPLv3). Opus retains
+its own license. Preserve notices, supply corresponding sources and allow
+library replacement and debugging of modifications. Release assets include
+COPYING.MITNC and LICENSE-SCOPE.md alongside the native license notices.
 
 ## Isolated FFmpeg and FFprobe commands
 

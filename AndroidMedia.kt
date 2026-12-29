@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-MIT-No-Claude-2.0
 package com.haiwaidao.ffmpegbridge
 
 import android.content.Context

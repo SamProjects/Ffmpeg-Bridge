@@ -4,6 +4,11 @@
   <artifactId>ffmpeg-bridge</artifactId>
   <version>0.0.0-local</version>
   <packaging>aar</packaging>
+  <licenses>
+    <license><name>MIT-No-Claude 2.0 (original SDK classes)</name><url>https://github.com/SamProjects/Ffmpeg-Bridge/blob/main/LICENSE</url></license>
+    <license><name>LGPL-3.0-or-later (JNI and FFmpeg)</name><url>https://www.gnu.org/licenses/lgpl-3.0.html</url></license>
+    <license><name>Opus license</name><url>https://opus-codec.org/license/</url></license>
+  </licenses>
   <dependencies>
     <dependency>
       <groupId>org.jetbrains.kotlin</groupId>

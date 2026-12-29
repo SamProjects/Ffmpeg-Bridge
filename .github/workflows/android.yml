@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MIT-No-Claude-2.0
 name: Android AAR
 on:
   workflow_dispatch:
@@ -38,6 +39,9 @@ jobs:
           bash build.sh
           bash tests/kotlin.sh out/dist/*.aar
           bash release.sh
+          for notice in COPYING.MITNC LICENSE-SCOPE.md COPYING.LGPLv3 COPYING.GPLv3 COPYING.Opus; do
+            unzip -p out/dist/*.aar "META-INF/avbridge/$notice" | cmp - "out/dist/$notice"
+          done
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -83,7 +87,7 @@ jobs:
           sha256sum -c SHA256SUMS
           if [[ "$version" != "$FFMPEG_VERSION" ]]; then
             mv "ffmpeg-bridge-$FFMPEG_VERSION.aar" "ffmpeg-bridge-$version.aar"
-            sha256sum *.aar *.zip *.tar.gz COPYING.* README.md > SHA256SUMS
+            sha256sum *.aar *.zip *.tar.gz COPYING.* LICENSE-SCOPE.md README.md > SHA256SUMS
           fi
           if ! git show-ref --verify --quiet "refs/tags/$version"; then
             git push origin "$GITHUB_SHA:refs/tags/$version"

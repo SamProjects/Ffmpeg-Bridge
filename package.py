@@ -53,6 +53,8 @@ with tempfile.TemporaryDirectory() as directory:
         archive.writestr("R.txt", "")
         archive.writestr("proguard.txt", "-keep class com.haiwaidao.ffmpegbridge.AvBridge { *; }\n")
         archive.write(jar, "classes.jar")
+        archive.write("LICENSE", "META-INF/avbridge/COPYING.MITNC")
+        archive.write("LICENSE-SCOPE.md", "META-INF/avbridge/LICENSE-SCOPE.md")
         for name in ("COPYING.GPLv3", "COPYING.LGPLv3", "LICENSE.md"):
             archive.write(work / "ffmpeg" / name, f"META-INF/avbridge/{name}")
         if not os.environ.get("CODEC_ROOT") or Path(os.environ["CODEC_ROOT"]) == work / "codecs":
